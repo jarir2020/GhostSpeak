@@ -1,0 +1,78 @@
+You are a senior software engineer tasked with building a lightweight, browser‑based translator tool for a custom cipher language called "GhostSpeak."
+
+## Core Requirements
+
+Build a single HTML file that does the following:
+
+### 1. Alphabet Mapping
+Use the following character substitution table (case‑insensitive input, output in lowercase unless otherwise specified):
+
+A → 4  
+B → 8  
+C → (  
+D → |)  
+E → 3  
+F → |=  
+G → 6  
+H → #  
+I → 1  
+J → _|  
+K → |<  
+L → |_  
+M → /\/\  
+N → /\/  
+O → 0  
+P → |*  
+Q → 0_  
+R → |2  
+S → 5  
+T → 7  
+U → |_|  
+V → \/  
+W → \/\/  
+X → ×  
+Y → `/,  
+Z → 2  
+
+### 2. Apply the Following Grammar Rules (in this exact order)
+
+- Every word must end with the letter "x" (lowercase).
+- If a word starts with a vowel (a, e, i, o, u), double that vowel before applying substitution.
+- Replace every space with the character "~".
+- Every sentence must start with the prefix "::".
+- Reverse the order of digits in any number (e.g., 123 becomes 321).
+- Capitalize every 3rd letter in the output (starting from the first character of the whole output, spaces and symbols count as characters for this purpose).
+- Add an extra "z" at the end of every sentence (after the final "x").
+
+### 3. Functionality Requirements
+
+- A text input box for the user to type English text.
+- A "Translate to GhostSpeak" button.
+- A separate text area that displays the translated GhostSpeak output.
+- A "Copy to Clipboard" button.
+- A "Translate to English" button that reverses the process (input GhostSpeak, output English).
+
+### 4. Reverse Translation Logic
+
+- Remove the leading "::" and trailing "z".
+- Remove all "x" at the end of each word.
+- Replace the substitution map in reverse (e.g., 4 → A, 8 → B, etc.).
+- Replace "~" with a space.
+- Reverse the digit‑reversal step (e.g., 321 → 123).
+- Decapitalize all letters (the capitalization rule is not reversed — output is plain English).
+
+### 5. Design & UX
+
+- Use a dark theme (e.g., #1a1a1a background, #00ffcc text, monospace font).
+- Make it responsive and centered.
+- Keep it clean, minimalist, and professional.
+- Do not add any external dependencies (no CDN, no libraries).
+- It must work offline in a browser.
+
+### 6. Output Format
+
+Produce a single, self‑contained HTML file with embedded CSS and JavaScript.
+Add clear comments in the code so I can easily modify the mapping or rules later.
+
+Optional stretch goal (if feasible within the same file):
+- Add a "Randomize Grammar" button that swaps the grammar rules (e.g., word ending changes from x to z, vowel doubling becomes optional, prefix changes from :: to >>, etc.) — making the language evolve over time.

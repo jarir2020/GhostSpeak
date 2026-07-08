@@ -1,0 +1,7 @@
+{
+  "name": "ghostspeak",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/ghostspeak.test.js"
+  }
+}

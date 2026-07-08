@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GhostSpeak Translator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #1a1a1a;
+      color: #00ffcc;
+      font-family: Consolas, "Courier New", monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: clamp(1.25rem, 4vw, 1.75rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin: 0;
+    }
+
+    .panel {
+      background: #111;
+      border: 1px solid #00ffcc33;
+      border-radius: 6px;
+      padding: 1rem;
+    }
+
+    .panel-title {
+      margin: 0 0 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    textarea {
+      width: 100%;
+      background: #111;
+      color: #00ffcc;
+      border: 1px solid #00ffcc44;
+      border-radius: 4px;
+      padding: 0.75rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #00ffcc;
+    }
+
+    textarea[readonly] {
+      opacity: 0.95;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    button {
+      background: transparent;
+      color: #00ffcc;
+      border: 1px solid #00ffcc;
+      border-radius: 4px;
+      padding: 0.5rem 0.85rem;
+      font-family: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    button:hover {
+      background: #00ffcc;
+      color: #1a1a1a;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button:disabled:hover {
+      background: transparent;
+      color: #00ffcc;
+    }
+
+    .grammar-readout {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.75rem;
+      background: #0d0d0d;
+      border: 1px solid #00ffcc22;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      line-height: 1.6;
+      opacity: 0.9;
+    }
+
+    .grammar-readout strong {
+      color: #00ffcc;
+      font-weight: 600;
+    }
+
+    .status {
+      min-height: 1.2rem;
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+      opacity: 0.75;
+    }
+
+    #grammar-select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-color: #0d0d0d;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2300ffcc' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.85rem center;
+      background-size: 0.75rem;
+      color: #00ffcc;
+      border: 1px solid #00ffcc44;
+      border-radius: 4px;
+      padding: 0.75rem 2.5rem 0.75rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      cursor: pointer;
+      color-scheme: dark;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    #grammar-select:hover {
+      border-color: #00ffcc88;
+      background-color: #111;
+    }
+
+    #grammar-select:focus {
+      outline: none;
+      border-color: #00ffcc;
+      box-shadow: 0 0 0 1px #00ffcc44;
+    }
+
+    #grammar-select option {
+      background: #111;
+      color: #00ffcc;
+    }
+
+    #grammar-select option:checked,
+    #grammar-select option:hover {
+      background: #0a3d36;
+      color: #00ffcc;
+    }
+
+    #grammar-select option[disabled] {
+      color: #00ffcc88;
+    }
+
+    @media (min-width: 640px) {
+      .panels-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+
+      .panel--grammar {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>GhostSpeak Translator</h1>
+
+    <div class="panels-row">
+      <div class="panel panel--input">
+        <h2 class="panel-title">Input</h2>
+        <label for="input">Text to translate</label>
+        <textarea id="input" rows="6" placeholder="Type English, GhostSpeak, or LeetSpeak here…"></textarea>
+        <div class="buttons">
+          <button id="btn-forward" type="button">To GhostSpeak</button>
+          <button id="btn-reverse" type="button">From GhostSpeak</button>
+        </div>
+      </div>
+
+      <div class="panel panel--output">
+        <h2 class="panel-title">Output</h2>
+        <label for="output">Translation result</label>
+        <textarea id="output" rows="6" readonly placeholder="Translation appears here…"></textarea>
+        <div class="buttons">
+          <button id="btn-copy" type="button">Copy to Clipboard</button>
+          <button id="btn-clear-output" type="button">Clear Output</button>
+        </div>
+      </div>
+
+      <div class="panel panel--grammar">
+        <h2 class="panel-title">Grammar</h2>
+        <label for="grammar-select">Preset</label>
+        <select id="grammar-select" aria-label="Grammar preset"></select>
+        <div class="buttons">
+          <button id="btn-randomize" type="button">Randomize Grammar</button>
+        </div>
+        <div class="grammar-readout" id="grammar-readout"></div>
+        <div class="status" id="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════════
+    // CONFIG — edit mappings and grammar defaults here
+    // ═══════════════════════════════════════════════════════════════
+
+    const SUBSTITUTION_MAP = {
+      a: '4', b: '8', c: '(', d: '|)', e: '3', f: '|=',
+      g: '6', h: '#', i: '1', j: '_|', k: '|<', l: '|_',
+      m: '/\\/\\', n: '/\\/', o: '0', p: '|*', q: '0_',
+      r: '|2', s: '5', t: '7', u: '|_|', v: '\\/', w: '\\/\\/',
+      x: '×', y: '`/,', z: '2'
+    };
+
+    // Uppercase letters wrap the lowercase token in brackets: A -> [4], a -> 4
+    const UPPERCASE_OPEN = '[';
+    const UPPERCASE_CLOSE = ']';
+
+    // Most common LeetSpeak substitutions (edit here to customize)
+    const LEET_MAP = {
+      a: '4', b: '8', c: '(', e: '3', g: '6', h: '#',
+      i: '!', l: '1', o: '0', s: '5', t: '7', z: '2'
+    };
+
+    // Alternate leet symbols decoded back to the same letter
+    const LEET_ALIASES = {
+      a: ['4', '@'],
+      i: ['!'],
+      l: ['1'],
+      s: ['5', '$'],
+      g: ['6', '9'],
+      o: ['0'],
+      e: ['3'],
+      t: ['7'],
+      b: ['8'],
+      z: ['2'],
+      c: ['('],
+      h: ['#']
+    };
+
+    function buildLeetReverseTokens() {
+      const tokens = [];
+      for (const [letter, aliases] of Object.entries(LEET_ALIASES)) {
+        for (const token of aliases) {
+          tokens.push([token, letter]);
+        }
+      }
+      return tokens.sort((a, b) => b[0].length - a[0].length);
+    }
+
+    const LEET_REVERSE_TOKENS = buildLeetReverseTokens();
+
+    const GRAMMAR_POOLS = {
+      wordSuffix: ['x', 'z', 'q', '*'],
+      spaceChar: ['~', '-', '.'],
+      sentencePrefix: ['::', '>>', '<<', '##'],
+      sentenceSuffix: ['z', 'x', '!', '~']
+    };
+
+    const DEFAULT_GRAMMAR = {
+      wordSuffix: 'x',
+      spaceChar: '~',
+      sentencePrefix: '::',
+      sentenceSuffix: 'z',
+      vowels: 'aeiouAEIOU',
+      vowelDoubling: true
+    };
+
+    // Named grammar presets — add or edit presets here
+    const GRAMMAR_PRESETS = [
+      {
+        id: 'classic',
+        name: 'Classic GhostSpeak',
+        description: 'Default rules from the original spec',
+        grammar: { ...DEFAULT_GRAMMAR }
+      },
+      {
+        id: 'whisper',
+        name: 'Whisper',
+        description: 'Quiet variant — no vowel doubling, dash separators',
+        grammar: {
+          wordSuffix: 'q',
+          spaceChar: '-',
+          sentencePrefix: '>>',
+          sentenceSuffix: 'x',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: false
+        }
+      },
+      {
+        id: 'signal',
+        name: 'Signal',
+        description: 'Sharp markers with dash separators',
+        grammar: {
+          wordSuffix: '*',
+          spaceChar: '-',
+          sentencePrefix: '##',
+          sentenceSuffix: '~',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: true
+        }
+      },
+      {
+        id: 'shadow',
+        name: 'Shadow',
+        description: 'Dot-separated words ending in z',
+        grammar: {
+          wordSuffix: 'z',
+          spaceChar: '.',
+          sentencePrefix: '<<',
+          sentenceSuffix: 'z',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: false
+        }
+      },
+      {
+        id: 'pulse',
+        name: 'Pulse',
+        description: 'Classic spacing with an exclamation suffix',
+        grammar: {
+          wordSuffix: 'x',
+          spaceChar: '~',
+          sentencePrefix: '::',
+          sentenceSuffix: '!',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: true
+        }
+      },
+      {
+        id: 'echo',
+        name: 'Echo',
+        description: 'Arrow prefix with q word endings',
+        grammar: {
+          wordSuffix: 'q',
+          spaceChar: '~',
+          sentencePrefix: '>>',
+          sentenceSuffix: 'z',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: true
+        }
+      },
+      {
+        id: 'void',
+        name: 'Void',
+        description: 'Hash prefix, star endings, no vowel doubling',
+        grammar: {
+          wordSuffix: '*',
+          spaceChar: '-',
+          sentencePrefix: '##',
+          sentenceSuffix: 'x',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: false
+        }
+      },
+      {
+        id: 'ritual',
+        name: 'Ritual',
+        description: 'Reverse arrows with tilde sentence endings',
+        grammar: {
+          wordSuffix: 'z',
+          spaceChar: '-',
+          sentencePrefix: '<<',
+          sentenceSuffix: '~',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: true
+        }
+      },
+      {
+        id: 'stream',
+        name: 'Stream',
+        description: 'Minimal markers, vowel doubling off',
+        grammar: {
+          wordSuffix: 'x',
+          spaceChar: '.',
+          sentencePrefix: '>>',
+          sentenceSuffix: 'z',
+          vowels: 'aeiouAEIOU',
+          vowelDoubling: false
+        }
+      },
+      {
+        id: 'leet',
+        name: 'LeetSpeak',
+        description: 'Common 1337 substitutions — no grammar rules',
+        mode: 'leet'
+      }
+    ];
+
+    let activePresetId = 'classic';
+    let GRAMMAR = { ...DEFAULT_GRAMMAR };
+
+    function isLeetMode() {
+      if (activePresetId === 'leet') return true;
+      const preset = GRAMMAR_PRESETS.find((item) => item.id === activePresetId);
+      return preset?.mode === 'leet';
+    }
+
+    function translateForward(text) {
+      return isLeetMode() ? translateToLeet(text) : translateToGhostSpeak(text);
+    }
+
+    function translateReverse(text) {
+      return isLeetMode() ? translateFromLeet(text) : translateToEnglish(text);
+    }
+
+    // Build reverse lookup sorted longest-first for safe decoding
+    function buildReverseTokens() {
+      return Object.entries(SUBSTITUTION_MAP)
+        .map(([letter, token]) => [token, letter])
+        .sort((a, b) => b[0].length - a[0].length);
+    }
+
+    const REVERSE_TOKENS = buildReverseTokens();
+
+    // ═══════════════════════════════════════════════════════════════
+    // TOKENIZATION
+    // ═══════════════════════════════════════════════════════════════
+
+    function normalizeInput(text) {
+      return text.trim().replace(/\s+/g, ' ');
+    }
+
+    function splitSentences(text) {
+      if (!text) return [];
+
+      const sentences = [];
+      let buffer = '';
+
+      for (let i = 0; i < text.length; i++) {
+        buffer += text[i];
+        const ch = text[i];
+        if (!/[.!?]/.test(ch)) continue;
+
+        const next = text[i + 1];
+        const atEnd = next === undefined;
+        const followedBySpace = next === ' ';
+
+        // Grammar suffix immediately before English punctuation (e.g. >>text!.)
+        if (ch === '!' && (next === '.' || next === '?')) continue;
+
+        if (atEnd || followedBySpace) {
+          sentences.push(buffer.trim());
+          buffer = '';
+        }
+      }
+
+      if (buffer.trim()) {
+        sentences.push(buffer.trim());
+      }
+
+      return sentences.filter(Boolean);
+    }
+
+    function splitSentenceParts(sentence) {
+      const match = sentence.match(/^(.+?)([.!?])$/);
+      if (match) {
+        return { body: match[1].trim(), punct: match[2] };
+      }
+      return { body: sentence.trim(), punct: '' };
+    }
+
+    function tokenizeWords(sentence) {
+      if (!sentence) return [];
+      return sentence.split(' ').filter(Boolean);
+    }
+
+    function parseEnglishWordToken(token) {
+      const match = token.match(/^([^a-zA-Z0-9]*)([a-zA-Z0-9]+)([^a-zA-Z0-9]*)$/);
+      if (!match) {
+        return { leading: '', core: token, trailing: '' };
+      }
+      return { leading: match[1], core: match[2], trailing: match[3] };
+    }
+
+    function splitTrailingPunctuation(token) {
+      const match = token.match(/^(.+?)([,.;:!?'"()]+)$/);
+      if (!match) {
+        return { cipher: token, trailing: '' };
+      }
+      return { cipher: match[1], trailing: match[2] };
+    }
+
+    function stripWordSuffix(text) {
+      if (text.endsWith(GRAMMAR.wordSuffix)) {
+        return text.slice(0, -GRAMMAR.wordSuffix.length);
+      }
+      return text;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // GRAMMAR RULE HELPERS
+    // ═══════════════════════════════════════════════════════════════
+
+    // Rule: double initial vowel before substitution (preserves letter case)
+    function doubleInitialVowel(word) {
+      if (!GRAMMAR.vowelDoubling) return word;
+      const firstLower = word.charAt(0).toLowerCase();
+      if (GRAMMAR.vowels.toLowerCase().includes(firstLower)) {
+        return word.charAt(0) + word;
+      }
+      return word;
+    }
+
+    // Reverse: collapse doubled initial vowel (preserves surviving vowel case)
+    function undoubleInitialVowel(word) {
+      if (!GRAMMAR.vowelDoubling) return word;
+      const lower = word.toLowerCase();
+      for (const v of 'aeiou') {
+        if (lower.startsWith(v + v)) {
+          return word.charAt(0) + word.slice(2);
+        }
+      }
+      return word;
+    }
+
+    // Rule: character substitution (forward) — lowercase and uppercase use separate encodings
+    function substituteForward(text) {
+      const parts = [];
+      for (const ch of text) {
+        const lower = ch.toLowerCase();
+        const mapped = SUBSTITUTION_MAP[lower];
+        if (mapped === undefined) {
+          parts.push(ch);
+          continue;
+        }
+        if (ch === lower) {
+          parts.push(mapped);
+        } else {
+          parts.push(UPPERCASE_OPEN, mapped, UPPERCASE_CLOSE);
+        }
+      }
+      return parts.join('');
+    }
+
+    // Rule: reverse substitution — memoized decode, prefers cleanest result
+    function substituteReverse(text) {
+      const cipherRe = /[|_/\\`×()[\]#0-9]/;
+      const scoreOf = (s) => (s.match(cipherRe) || []).length;
+
+      function pickBest(candidates) {
+        candidates.sort((a, b) => scoreOf(a) - scoreOf(b) || a.length - b.length);
+        return candidates[0];
+      }
+
+      function decodeText(value) {
+        const memo = new Map();
+
+        function from(index) {
+          if (index === value.length) return '';
+          if (memo.has(index)) return memo.get(index);
+
+          const candidates = [];
+
+          if (value[index] === UPPERCASE_OPEN) {
+            const close = value.indexOf(UPPERCASE_CLOSE, index + 1);
+            if (close !== -1) {
+              const inner = value.slice(index + 1, close);
+              const innerDecoded = decodeText(inner);
+              if (/^[a-z]$/.test(innerDecoded)) {
+                candidates.push(innerDecoded.toUpperCase() + from(close + 1));
+              }
+            }
+          }
+
+          for (const [token, letter] of REVERSE_TOKENS) {
+            if (value.startsWith(token, index)) {
+              candidates.push(letter + from(index + token.length));
+            }
+          }
+
+          candidates.push(value[index] + from(index + 1));
+
+          const best = pickBest(candidates);
+          memo.set(index, best);
+          return best;
+        }
+
+        return from(0);
+      }
+
+      return decodeText(text);
+    }
+
+    // Rule: reverse digit runs in numbers (self-inverse)
+    function reverseDigitRuns(text) {
+      return text.replace(/\d+/g, (match) => match.split('').reverse().join(''));
+    }
+
+    function decapitalize(text) {
+      return text.replace(/[A-Z]/g, (ch) => ch.toLowerCase());
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // LEETSPEAK — simple substitution (no grammar rules)
+    // ═══════════════════════════════════════════════════════════════
+
+    function translateToLeet(text) {
+      if (!text) return '';
+      const parts = [];
+      for (const ch of text) {
+        const lower = ch.toLowerCase();
+        const mapped = LEET_MAP[lower];
+        parts.push(mapped !== undefined ? mapped : ch);
+      }
+      return parts.join('');
+    }
+
+    function translateFromLeet(text) {
+      if (!text) return '';
+      let result = '';
+      let i = 0;
+      while (i < text.length) {
+        if (text[i] === '!' && (i === 0 || !/\d/.test(text[i - 1]))) {
+          result += '!';
+          i += 1;
+          continue;
+        }
+
+        let matched = false;
+        for (const [token, letter] of LEET_REVERSE_TOKENS) {
+          if (text.startsWith(token, i)) {
+            result += letter;
+            i += token.length;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) {
+          result += text[i];
+          i += 1;
+        }
+      }
+      return result;
+    }
+
+    // Chunk long leet text so the UI stays responsive
+    async function translateLeetInChunks(text, translateChunk) {
+      if (text.length < ASYNC_CHAR_THRESHOLD) {
+        return translateChunk(text);
+      }
+
+      const chunkSize = 8000;
+      const parts = [];
+      for (let i = 0; i < text.length; i += chunkSize) {
+        parts.push(translateChunk(text.slice(i, i + chunkSize)));
+        if (i > 0) {
+          await yieldToBrowser();
+        }
+      }
+      return parts.join('');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // FORWARD PIPELINE — English → GhostSpeak
+    // ═══════════════════════════════════════════════════════════════
+
+    function processWordForward(token) {
+      const { leading, core, trailing } = parseEnglishWordToken(token);
+      if (!core || !/[a-zA-Z0-9]/.test(core)) {
+        return token;
+      }
+
+      let word = core;
+
+      // Rule: reverse digits in number words only (not substituted letter output)
+      if (/^\d+$/.test(word)) {
+        word = reverseDigitRuns(word);
+      }
+
+      word = doubleInitialVowel(word);
+      word = substituteForward(word);
+      word += GRAMMAR.wordSuffix;
+
+      return leading + word + trailing;
+    }
+
+    function translateSentenceForward(body) {
+      const words = tokenizeWords(body);
+      const parts = [];
+
+      for (let i = 0; i < words.length; i++) {
+        if (i > 0) parts.push(GRAMMAR.spaceChar);
+        parts.push(processWordForward(words[i]));
+      }
+
+      let result = GRAMMAR.sentencePrefix + parts.join('');
+
+      // Rule: reverse digit runs at sentence level (after substitution spacing)
+      result = reverseDigitRuns(result);
+
+      // Rule: sentence suffix
+      result += GRAMMAR.sentenceSuffix;
+
+      return result;
+    }
+
+    function translateSentenceToGhostSpeak(sentence) {
+      const { body, punct } = splitSentenceParts(sentence);
+      return translateSentenceForward(body) + punct;
+    }
+
+    function translateToGhostSpeak(english) {
+      const normalized = normalizeInput(english);
+      if (!normalized) return '';
+
+      return splitSentences(normalized)
+        .map(translateSentenceToGhostSpeak)
+        .join(' ');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // REVERSE PIPELINE — GhostSpeak → English
+    // ═══════════════════════════════════════════════════════════════
+
+    function stripSentenceAffixes(text) {
+      let result = text;
+      if (result.startsWith(GRAMMAR.sentencePrefix)) {
+        result = result.slice(GRAMMAR.sentencePrefix.length);
+      }
+      if (result.endsWith(GRAMMAR.sentenceSuffix)) {
+        result = result.slice(0, -GRAMMAR.sentenceSuffix.length);
+      }
+      return result;
+    }
+
+    // Split encoded text into cipher body and English punctuation (grammar suffix is not punctuation)
+    function parseEncodedSentence(sentence) {
+      let text = decapitalize(sentence.trim());
+      let englishPunct = '';
+
+      if (/[.?]$/.test(text)) {
+        englishPunct = text.slice(-1);
+        text = text.slice(0, -1);
+      }
+
+      if (text.endsWith(GRAMMAR.sentenceSuffix)) {
+        text = text.slice(0, -GRAMMAR.sentenceSuffix.length);
+      }
+
+      if (englishPunct === '' && text.endsWith('!')) {
+        englishPunct = '!';
+        text = text.slice(0, -1);
+      }
+
+      if (text.startsWith(GRAMMAR.sentencePrefix)) {
+        text = text.slice(GRAMMAR.sentencePrefix.length);
+      }
+
+      return { body: text, punct: englishPunct };
+    }
+
+    function decodeDigitWord(body) {
+      const asNumber = reverseDigitRuns(body);
+      const asLetters = substituteReverse(body);
+      const undoubledLetters = undoubleInitialVowel(asLetters);
+
+      if (/^\d+$/.test(body)) {
+        const singleDigitChars = [...body].every((ch) =>
+          REVERSE_TOKENS.some(([token]) => token === ch)
+        );
+
+        if (singleDigitChars && body.length <= 3) {
+          if (undoubledLetters.length === 1 && /^[a-z]$/i.test(undoubledLetters)) {
+            return undoubledLetters;
+          }
+          if (undoubledLetters.length === 2 && /^[a-z]{2}$/i.test(undoubledLetters)) {
+            return undoubledLetters;
+          }
+          if (/^\d+$/.test(asNumber)) {
+            return asNumber;
+          }
+        }
+
+        if (body.length >= 4 && /[a-z]/i.test(asLetters)) {
+          return asLetters;
+        }
+      }
+
+      if (/^\d+$/.test(asNumber) && !/[a-z]/i.test(asLetters)) {
+        return asNumber;
+      }
+
+      return /[a-z]/i.test(asLetters) ? undoubledLetters : asNumber;
+    }
+
+    function processWordReverse(token) {
+      const { cipher, trailing } = splitTrailingPunctuation(token);
+      const body = stripWordSuffix(cipher);
+
+      if (/^\d+$/.test(body)) {
+        return decodeDigitWord(body) + trailing;
+      }
+
+      return undoubleInitialVowel(substituteReverse(body)) + trailing;
+    }
+
+    function translateSentenceReverse(body) {
+      // Steps 1–2 handled on full text before this; body is stripped content
+      let text = body;
+
+      // Rule: restore spaces
+      const spacePattern = new RegExp(escapeRegex(GRAMMAR.spaceChar), 'g');
+      text = text.replace(spacePattern, ' ');
+
+      return tokenizeWords(text).map(processWordReverse).join(' ');
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function translateSentenceToEnglish(sentence) {
+      const { body, punct } = parseEncodedSentence(sentence);
+
+      let processed = reverseDigitRuns(body);
+      processed = translateSentenceReverse(processed);
+
+      return processed + punct;
+    }
+
+    function translateToEnglish(ghostspeak) {
+      const normalized = normalizeInput(ghostspeak);
+      if (!normalized) return '';
+
+      return splitSentences(normalized)
+        .map(translateSentenceToEnglish)
+        .join(' ');
+    }
+
+    // Process long text in sentence chunks so the UI stays responsive
+    const ASYNC_CHAR_THRESHOLD = 4000;
+    const YIELD_EVERY_SENTENCES = 12;
+
+    function yieldToBrowser() {
+      return new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    async function translateInChunks(text, perSentence) {
+      const normalized = normalizeInput(text);
+      if (!normalized) return '';
+
+      const sentences = splitSentences(normalized);
+      const parts = new Array(sentences.length);
+
+      for (let i = 0; i < sentences.length; i++) {
+        parts[i] = perSentence(sentences[i]);
+        if (i > 0 && i % YIELD_EVERY_SENTENCES === 0) {
+          await yieldToBrowser();
+        }
+      }
+
+      return parts.join(' ');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // UI
+    // ═══════════════════════════════════════════════════════════════
+
+    const inputEl = document.getElementById('input');
+    const outputEl = document.getElementById('output');
+    const statusEl = document.getElementById('status');
+    const grammarReadoutEl = document.getElementById('grammar-readout');
+    const grammarSelectEl = document.getElementById('grammar-select');
+    const btnForward = document.getElementById('btn-forward');
+    const btnReverse = document.getElementById('btn-reverse');
+    const btnRandomize = document.getElementById('btn-randomize');
+    const actionButtons = document.querySelectorAll(
+      '#btn-forward, #btn-reverse, #btn-copy, #btn-clear-output, #btn-randomize'
+    );
+
+    function setTranslating(isBusy) {
+      actionButtons.forEach((button) => {
+        button.disabled = isBusy;
+      });
+    }
+
+    function setStatus(message) {
+      statusEl.textContent = message;
+      if (message) {
+        setTimeout(() => {
+          if (statusEl.textContent === message) {
+            statusEl.textContent = '';
+          }
+        }, 2500);
+      }
+    }
+
+    function updateTranslateButtons() {
+      if (isLeetMode()) {
+        btnForward.textContent = 'To LeetSpeak';
+        btnReverse.textContent = 'From LeetSpeak';
+        btnRandomize.disabled = true;
+      } else {
+        btnForward.textContent = 'To GhostSpeak';
+        btnReverse.textContent = 'From GhostSpeak';
+        btnRandomize.disabled = false;
+      }
+    }
+
+    function populateGrammarSelect() {
+      grammarSelectEl.innerHTML = GRAMMAR_PRESETS.map((preset) =>
+        `<option value="${preset.id}">${preset.name}</option>`
+      ).join('') + '<option value="custom">Custom (Random)</option>';
+    }
+
+    function applyGrammarPreset(presetId) {
+      if (presetId === 'custom') {
+        activePresetId = 'custom';
+        grammarSelectEl.value = 'custom';
+        updateGrammarReadout();
+        updateTranslateButtons();
+        return;
+      }
+
+      const preset = GRAMMAR_PRESETS.find((item) => item.id === presetId);
+      if (!preset) return;
+
+      if (preset.mode === 'leet') {
+        activePresetId = preset.id;
+        grammarSelectEl.value = preset.id;
+        updateGrammarReadout();
+        updateTranslateButtons();
+        setStatus(`Cipher set to ${preset.name}.`);
+        return;
+      }
+
+      GRAMMAR = { ...preset.grammar };
+      activePresetId = preset.id;
+      grammarSelectEl.value = preset.id;
+      updateGrammarReadout();
+      updateTranslateButtons();
+      setStatus(`Grammar set to ${preset.name}.`);
+    }
+
+    function updateGrammarReadout() {
+      const preset = GRAMMAR_PRESETS.find((item) => item.id === activePresetId);
+      const presetLabel = preset ? preset.name : 'Custom (Random)';
+
+      if (isLeetMode()) {
+        grammarReadoutEl.innerHTML =
+          '<strong>Active cipher:</strong> ' +
+          `<em>${presetLabel}</em> — ` +
+          'a→<code>4</code>, e→<code>3</code>, i→<code>!</code>, l→<code>1</code>, ' +
+          'o→<code>0</code>, s→<code>5</code>, t→<code>7</code> ' +
+          '(also decodes <code>@</code>, <code>$</code>, <code>9</code>)';
+        return;
+      }
+
+      grammarReadoutEl.innerHTML =
+        '<strong>Active grammar:</strong> ' +
+        `<em>${presetLabel}</em> — ` +
+        `prefix <code>${GRAMMAR.sentencePrefix}</code>, ` +
+        `suffix <code>${GRAMMAR.sentenceSuffix}</code>, ` +
+        `word ending <code>${GRAMMAR.wordSuffix}</code>, ` +
+        `space <code>${GRAMMAR.spaceChar}</code>, ` +
+        `case <code>[token]</code> = uppercase, ` +
+        `vowel doubling <code>${GRAMMAR.vowelDoubling ? 'on' : 'off'}</code>`;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function randomizeGrammar() {
+      GRAMMAR = {
+        ...DEFAULT_GRAMMAR,
+        wordSuffix: pickRandom(GRAMMAR_POOLS.wordSuffix),
+        spaceChar: pickRandom(GRAMMAR_POOLS.spaceChar),
+        sentencePrefix: pickRandom(GRAMMAR_POOLS.sentencePrefix),
+        sentenceSuffix: pickRandom(GRAMMAR_POOLS.sentenceSuffix),
+        vowelDoubling: Math.random() < 0.5
+      };
+      activePresetId = 'custom';
+      grammarSelectEl.value = 'custom';
+      updateGrammarReadout();
+      updateTranslateButtons();
+      setStatus('Grammar randomized — translate with these custom rules.');
+    }
+
+    async function copyToClipboard() {
+      const text = outputEl.value;
+      if (!text) {
+        setStatus('Nothing to copy.');
+        return;
+      }
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          outputEl.removeAttribute('readonly');
+          outputEl.select();
+          document.execCommand('copy');
+          outputEl.setAttribute('readonly', '');
+        }
+        setStatus('Copied to clipboard.');
+      } catch {
+        setStatus('Copy failed — select output manually.');
+      }
+    }
+
+    function clearOutput() {
+      outputEl.value = '';
+      setStatus('Output cleared.');
+    }
+
+    async function runTranslation(direction) {
+      const input = inputEl.value;
+      const isLeet = isLeetMode();
+      const cipherName = isLeet ? 'LeetSpeak' : 'GhostSpeak';
+
+      setTranslating(true);
+      try {
+        if (input.length >= ASYNC_CHAR_THRESHOLD) {
+          setStatus('Translating large text…');
+          if (isLeet) {
+            const fn = direction === 'forward' ? translateToLeet : translateFromLeet;
+            outputEl.value = await translateLeetInChunks(input, fn);
+          } else {
+            const perSentence = direction === 'forward'
+              ? translateSentenceToGhostSpeak
+              : translateSentenceToEnglish;
+            outputEl.value = await translateInChunks(input, perSentence);
+          }
+        } else {
+          outputEl.value = direction === 'forward'
+            ? translateForward(input)
+            : translateReverse(input);
+        }
+        setStatus(
+          direction === 'forward'
+            ? `Translated to ${cipherName}.`
+            : `Decoded from ${cipherName}.`
+        );
+      } catch {
+        setStatus('Translation failed.');
+      } finally {
+        setTranslating(false);
+      }
+    }
+
+    btnForward.addEventListener('click', () => runTranslation('forward'));
+    btnReverse.addEventListener('click', () => runTranslation('reverse'));
+    document.getElementById('btn-copy').addEventListener('click', copyToClipboard);
+    document.getElementById('btn-clear-output').addEventListener('click', clearOutput);
+    document.getElementById('btn-randomize').addEventListener('click', randomizeGrammar);
+    grammarSelectEl.addEventListener('change', () => {
+      applyGrammarPreset(grammarSelectEl.value);
+    });
+
+    populateGrammarSelect();
+    applyGrammarPreset('classic');
+  </script>
+</body>
+</html>
